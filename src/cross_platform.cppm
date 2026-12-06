@@ -10,8 +10,6 @@ module;
 #include <stdexcept>
 #include <filesystem>
 #include <optional>
-#include <sstream>
-#include <iomanip>
 #if _WIN32
 #include <windows.h>
 #endif
@@ -39,9 +37,8 @@ namespace cross_platform
         // TODO: overload for std::filesystem::path
         if constexpr(platform() == os::UNIX)
         {
-            auto xdg_open = std::ostringstream ();
-            xdg_open << "xdg-open " << std::quoted(link);
-            const auto result = std::system (xdg_open.str().c_str());
+            const auto xdg_open = std::format("xdg-open {:?}",link);
+            const auto result = std::system (xdg_open.c_str());
             if(result != 0) throw std::runtime_error(std::format("xdg-open returned non-zero: {}",result));
         }
         else if constexpr(platform() == os::WINDOWS)
@@ -60,10 +57,8 @@ namespace cross_platform
             const auto _ = ShellExecuteW(nullptr, L"explore", link_path.c_str(), nullptr, nullptr, SW_SHOW);
             #endif
         }
-
-        
-        
     }
+
 
     auto exe_path () -> std::filesystem::path
     {
