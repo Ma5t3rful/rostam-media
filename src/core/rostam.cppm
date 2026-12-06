@@ -15,6 +15,7 @@ module;
 #include <ranges>
 #include <cstdint>
 #include <atomic>
+#include <source_location>
 #include "uni_algo/ranges_conv.h"
 export module rostam;
 
@@ -335,8 +336,10 @@ export class rostam{
     //changes currentEQHeader
     auto checkForEQHeader(const TSHeader& ts_header) -> long long 
     {
+        constexpr auto source_location = std::source_location::current();
         constexpr auto EQSAT_HEADER_SIZE = 30; // eQsat v2 header is 30 bytes long
         constexpr auto EQSAT_HEADER_SIZE_WITHOUT_MAGIC_BYTES = EQSAT_HEADER_SIZE - EQSAT_MAGIC_BYTES.size(); 
+        
         if(not ts_header.hasPayload) return -1;
         const auto& payload = ts_header.payload;
 
@@ -346,7 +349,7 @@ export class rostam{
         {
             const auto remaining_bytes = EQSAT_HEADER_SIZE_WITHOUT_MAGIC_BYTES - currentEQHeaderBytesRead;
             const auto to_copy = std::min(payload.size(), remaining_bytes);
-            std::println("trying to copy from payload to currentEQHeader in checkForEQHeader() in the first if-statement to_copy is: {} and payload.size() is: {}",to_copy,payload.size());
+            std::println("coping from payload to currentEQHeader in the first if-statement in '{}' to_copy is: {} and payload.size() is: {}",source_location.function_name(),to_copy,payload.size());
             if(to_copy > payload.size())throw std::logic_error("to_copy > payload.size()");
             if(to_copy > currentEQHeader.size() - currentEQHeaderBytesRead)throw std::logic_error("currentEQHeader buffer overflow");
             std::ranges::copy_n(payload.cbegin(), to_copy, currentEQHeader.begin() + currentEQHeaderBytesRead);
@@ -369,8 +372,8 @@ export class rostam{
             // Copy the bytes beginning at the header offset in the payload to this.currentEQHeader
             if(m_debug)
             {
-                std::println("trying to copy data in checkForEQHeader() second if-statement");
-                std::println("payload to copy={}",std::span(payload.cbegin()+header_offset,payload.cend())|std::views::transform([](const auto val){return std::format("{:X}",val);}));
+                std::println("copying data in second if-statement in function: '{}'",source_location.function_name());
+                std::println("payload to copy={}",std::span(payload.cbegin()+header_offset,payload.cend())|std::views::transform([](const auto val){return std::format("{:0>2X}",val);}));
             }
             std::ranges::copy(payload.cbegin()+header_offset,payload.cend(),currentEQHeader.begin());
             if(m_debug) std::println("currenteqheader={}",currentEQHeader|std::views::transform([](const auto val){return std::format("{:X}",val);}));
@@ -379,7 +382,7 @@ export class rostam{
             currentEQHeaderBytesRead = to_read;
             return -1;
         }
-        if(m_debug) std::println("trying to copy data in checkForEQHeader() no cond");
+        if(m_debug) std::println("copying data in no cond in function: '{}'",source_location.function_name());
         std::ranges::copy_n(payload.cbegin()+header_offset,EQSAT_HEADER_SIZE_WITHOUT_MAGIC_BYTES,currentEQHeader.begin());
         //buffer. copy( target,        targetStart, sourceStart, sourceEnd )
         //payload.copy(this.currentEQHeader, 0, headerOffset, headerOffset + EQSAT_HEADER_SIZE_WITHOUT_MAGIC_BYTES);
